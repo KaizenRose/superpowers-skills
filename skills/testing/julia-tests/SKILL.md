@@ -1,7 +1,7 @@
 ---
 name: Environments and tests in Julia
 description: How to correctly activate environments and run tests in Julia
-when_to_use: when running tests or struggling with project environments in Julia
+when_to_use: when running Julia tests or struggling with project environments in Julia
 version: 1.0.0
 languages: julia
 ---
@@ -46,14 +46,24 @@ PATH                                julia_version
 Then when starting Julia, pass the `--project` flag to specify the directory in which one of them is in. For example,
 
 ```sh
-julia --project=subdir -e 'using Pkg; Pkg.test()'
+julia --project=subdir -e 'using Pkg; Pkg.instantiate()'
 ```
+
+to instantiate an existing environment (i.e. download dependencies, but do not mutate the environment or lockfile).
 
 Basically every `julia` process you spawn should have a specified `--project` flag pointing to a directory with a project file in it. You can use `.` to refer to the current directory, or `..` to refer to the parent directory. If you want to create a new Julia project, again pass `--project` pointing to the directory you want to create the Julia project in, then Pkg to add dependencies, which will automatically generate the Project.toml file.
 
-Manifest.toml files are Julia-version-specific, and are automatically used when a package is activated to use the existing locked versions of dependencies. This can cause a conflict if the version of Julia you are using is different from the one that was used to resolve the Manifest.toml. That is why the `julia-env-info` script tells you the default version of Julia being used, as well as the one recorded in each Manifest.toml.
+Manifest.toml files are Julia-version-specific, and are automatically used when a package is activated to use the existing locked versions of dependencies. This can cause a conflict if the version of Julia you are using is different from the one that was used to resolve the Manifest.toml. That is why the `julia-env-info` script tells you the default version of Julia being used, as well as the one recorded in each Manifest.toml. 
 
-In some cases, to resolve a version conflict it is OK to delete the Manifest.toml file. In other cases, it isn't. You should ask the user if you aren't sure before deleting a file.
+Another common situation is that a Project.toml file will be checked-in to git, but not the Manifest.toml. For libraries, this is common practice, as we cannot specify the versions of all transitive dependencies for our users, as we are one of many libraries. In this case, the local Manifest.toml may get out of date with respect to a Project.toml that incorporates remote changes. When this happens, one gets the warning message:
+
+```
+Warning: The project dependencies or compat requirements have changed since the manifest was last resolved.
+```
+
+In this case, run `julia --project=my_project -e 'using Pkg; Pkg.resolve()'` to re-resolve the manifest using the latest Project.toml.
+
+Additionally, in some cases, it is OK to delete the Manifest.toml file to start fresh. In other cases, it isn't. You should ask the user if you aren't sure before deleting a file.
 
 ## Tests
 
