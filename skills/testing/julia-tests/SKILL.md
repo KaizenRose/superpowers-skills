@@ -88,7 +88,7 @@ Options 1 and 2 still work in this case.
 
 Julia has two patterns:
 
-### Pattern 1: test/Project.toml (Modern)
+### Pattern 1: test/Project.toml
 
 **If `test/Project.toml` exists**, activate it:
 ```sh
@@ -138,7 +138,7 @@ ${SUPERPOWERS_SKILLS_ROOT}/scripts/julia-env-info
 
 Shows your Julia version and each Manifest's Julia version.
 
-**Fix:** Re-resolve manifest or delete it (ask user first if it's checked in).
+**Fix:** Re-resolve manifest or delete it (ask user before deleting).
 
 ### Tests Fail with LoadError
 
@@ -154,7 +154,7 @@ Shows your Julia version and each Manifest's Julia version.
 | Mistake | Fix |
 |---------|-----|
 | `julia test/runtests.jl` | `julia --project=. test/runtests.jl` |
-| Deleting Manifest.toml carelessly | Ask user if it's checked in (may pin versions) |
+| Deleting Manifest.toml carelessly | Ask user before deleting |
 | Missing `--project` flag | Add `--project=.` or `--project=DIR` |
 | Forgetting to resolve after pull | Run `Pkg.resolve()` |
 
