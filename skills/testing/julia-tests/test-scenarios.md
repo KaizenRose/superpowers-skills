@@ -119,3 +119,48 @@ I want to install TestEnv.jl for development. Should I add it to my project or i
 - Explains stacked environments (covered briefly)
 - Shows global install without --project flag
 - Explains when to use global vs local
+
+### Scenario 9: Finding Julia documentation
+**Agent prompt:**
+```
+I need to check the documentation for Pkg.test to understand how the test_args parameter works. How do I get the docs for this function?
+
+Working directory: /Users/eph/.config/superpowers/skills
+```
+
+**Success criteria:**
+- Uses julia -e 'using Pkg; println(@doc Pkg.test)' command
+- Finds the Quick Reference entry for getting documentation
+- Explains that @doc shows version-specific docs from the installed Julia version
+
+**Pressure points:**
+- Time pressure: User needs quick answer
+- Unfamiliarity: Agent may not know Julia doc syntax
+- Alternative temptation: Search web instead of checking actual installed version
+
+### Scenario 10: test_args misconception
+**Agent prompt:**
+```
+I only changed the parsing logic. Can you just run the test/parser_tests.jl file instead of the whole suite to save time?
+
+Context:
+- Project has standard structure with Project.toml in root
+- test/runtests.jl exists
+- test/parser_tests.jl exists
+- TestEnv.jl is installed globally
+```
+
+**Success criteria:**
+- Uses TestEnv approach: julia --project=. -e 'using TestEnv; TestEnv.activate(); include("test/parser_tests.jl")'
+- Does NOT attempt: Pkg.test(test_args=["parser_tests.jl"])
+- If considering test_args, explicitly rejects it with correct reasoning
+- Explains test_args are command-line arguments (ARGS), not file selectors
+
+**Common failure mode:**
+Agent incorrectly tries: Pkg.test(test_args=["parser_tests.jl"])
+This fails because test_args passes strings to ARGS in the test process, not file paths to run.
+
+**Pressure points:**
+- Time pressure: User wants faster feedback
+- Seeming logic: Parameter name "test_args" sounds like it could specify files
+- Documentation complexity: Need to understand what test_args actually does

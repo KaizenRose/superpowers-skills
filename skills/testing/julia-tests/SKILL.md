@@ -1,8 +1,8 @@
 ---
 name: Environments and tests in Julia
 description: How to correctly activate environments and run tests in Julia
-when_to_use: When running Julia tests, getting "LoadError" or package not found errors, seeing "Manifest out of date" warnings, struggling with --project flag, need to run specific test files, or want to add test-only dependencies. When working with Julia projects that have Project.toml/Manifest.toml files.
-version: 2.0.0
+when_to_use: When running Julia tests, getting "LoadError" or package not found errors, seeing "Manifest out of date" warnings, struggling with --project flag, need to run specific test files, or want to add test-only dependencies. When working with Julia projects that have Project.toml/Manifest.toml files. When you need to find Julia documentation for functions or understand what test_args does.
+version: 2.1.0
 languages: julia
 ---
 
@@ -19,6 +19,7 @@ languages: julia
 | Task | Command |
 |------|---------|
 | Find all projects | `${SUPERPOWERS_SKILLS_ROOT}/scripts/julia-env-info` |
+| Get function documentation | `julia -e 'using Pkg; println(@doc Pkg.test)'` |
 | Run all tests | `julia --project=. -e 'using Pkg; Pkg.test()'` |
 | Run specific test file | `julia --project=. -e 'using TestEnv; TestEnv.activate(); include("test/file.jl")'` |
 | Fix "Manifest out of date" | `julia --project=. -e 'using Pkg; Pkg.resolve()'` |
@@ -154,6 +155,7 @@ Shows your Julia version and each Manifest's Julia version.
 | Mistake | Fix |
 |---------|-----|
 | `julia test/runtests.jl` | `julia --project=. test/runtests.jl` |
+| `Pkg.test(test_args=["file.jl"])` | `test_args` are command-line arguments (ARGS), NOT file selectors. Use TestEnv to run specific files. |
 | Deleting Manifest.toml carelessly | Ask user before deleting |
 | Missing `--project` flag | Add `--project=.` or `--project=DIR` |
 | Forgetting to resolve after pull | Run `Pkg.resolve()` |
