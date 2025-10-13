@@ -56,7 +56,7 @@ trap 'rm -f "$ENV_TSV" "$PROJ_TSV" "$MAN_TSV"' EXIT
   if have juliaup; then
     juliaup_present="yes"
     case "${jpath:-}" in *".juliaup/"*) uses_juliaup="yes" ;; esac
-    if read -r ch ver file < <(read_juliaup_default); then
+    if IFS=$'\t' read -r ch ver file < <(read_juliaup_default); then
       juliaup_default_channel="$ch"
       [ -n "${ver:-}" ] && juliaup_default_version="$ver"
       [ -n "${file:-}" ] && juliaup_default_file="$file"
