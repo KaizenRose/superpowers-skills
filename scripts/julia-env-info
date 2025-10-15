@@ -1,0 +1,94 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export LC_ALL=C
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+# -------- parse julia_version from Manifest.toml (BSD/GNU portable) --------
+read_manifest_version() {
+  awk -F= '
+    /^[[:space:]]*julia_version[[:space:]]*=/ {
+      v=$2
+      gsub(/^[[:space:]]+|[[:space:]]+$/, "", v)
+      gsub(/^"|"$/, "", v)
+      print v
+      exit
+    }
+  ' "$1" 2>/dev/null || true
+}
+
+# -------- parse juliaup api getconfig1 (no jq needed) --------
+read_juliaup_default() {
+  # Prints: "<channel_name>\t<version>\t<file>" OR nothing if unavailable
+  local cfg dc name ver file
+  cfg="$(juliaup api getconfig1 2>/dev/null || true)" || true
+  [ -z "${cfg:-}" ] && return 0
+  # Extract the DefaultChannel object
+  dc="$(printf '%s' "$cfg" | awk 'match($0,/"DefaultChannel"[[:space:]]*:[[:space:]]*\{[^}]*\}/){print substr($0,RSTART,RLENGTH)}')"
+  [ -z "${dc:-}" ] && return 0
+  # Pull fields (quoted strings)
+  name="$(printf '%s\n' "$dc" | grep -oE '"Name"[[:space:]]*:[[:space:]]*"[^"]*"'    | sed -E 's/.*"Name"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/'    || true)"
+  ver="$( printf '%s\n' "$dc" | grep -oE '"Version"[[:space:]]*:[[:space:]]*"[^"]*"' | sed -E 's/.*"Version"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/' || true)"
+  file="$(printf '%s\n' "$dc" | grep -oE '"File"[[:space:]]*:[[:space:]]*"[^"]*"'    | sed -E 's/.*"File"[[:space:]]*:[[:space:]]*"([^"]*)".*/\1/'    || true)"
+  [ -n "$name" ] && printf '%s\t%s\t%s\n' "$name" "$ver" "$file"
+}
+
+# ---------- ENV ----------
+ENV_TSV="$(mktemp)"; PROJ_TSV="$(mktemp)"; MAN_TSV="$(mktemp)"
+trap 'rm -f "$ENV_TSV" "$PROJ_TSV" "$MAN_TSV"' EXIT
+
+{
+  printf 'KEY\tVALUE\n'
+  jpath="$(command -v julia 2>/dev/null || true)"
+  julia_present="no"; julia_ver="unknown"
+  if [ -n "${jpath:-}" ]; then
+    julia_present="yes"
+    if "$jpath" -e 'print(VERSION)' >/dev/null 2>&1; then
+      julia_ver="$("$jpath" -e 'print(VERSION)' 2>/dev/null || printf 'unknown')"
+    fi
+  fi
+  printf 'julia_present\t%s\n' "$julia_present"
+  printf 'julia_path\t%s\n' "${jpath:-none}"
+  printf 'julia_version\t%s\n' "$julia_ver"
+
+  # juliaup details via API
+  juliaup_present="no"; uses_juliaup="no"; juliaup_default_channel="unknown"; juliaup_default_version="unknown"; juliaup_default_file="unknown"
+  if have juliaup; then
+    juliaup_present="yes"
+    case "${jpath:-}" in *".juliaup/"*) uses_juliaup="yes" ;; esac
+    if IFS=$'\t' read -r ch ver file < <(read_juliaup_default); then
+      juliaup_default_channel="$ch"
+      [ -n "${ver:-}" ] && juliaup_default_version="$ver"
+      [ -n "${file:-}" ] && juliaup_default_file="$file"
+    fi
+  fi
+  printf 'juliaup_present\t%s\n' "$juliaup_present"
+  printf 'uses_juliaup\t%s\n' "$uses_juliaup"
+  printf 'juliaup_default_channel\t%s\n' "$juliaup_default_channel"
+  printf 'juliaup_default_version\t%s\n' "$juliaup_default_version"
+  printf 'juliaup_default_file\t%s\n' "$juliaup_default_file"
+} >"$ENV_TSV"
+
+# ---------- PROJECTS ----------
+{
+  printf 'PATH\n'
+  find . -type f -name 'Project.toml' -print0 2>/dev/null \
+  | while IFS= read -r -d '' p; do printf '%s\n' "$p"; done
+} >"$PROJ_TSV"
+
+# ---------- MANIFESTS ----------
+{
+  printf 'PATH\tjulia_version\n'
+  find . -type f -name 'Manifest.toml' -print0 2>/dev/null \
+  | while IFS= read -r -d '' m; do
+      v="$(read_manifest_version "$m")"
+      printf '%s\t%s\n' "$m" "${v:-unknown}"
+    done
+} >"$MAN_TSV"
+
+# ---------- PRINT (pretty if `column` exists) ----------
+print_table() { if have column; then column -t -s $'\t' "$1"; else cat "$1"; fi; }
+
+printf 'ENV\n';       print_table "$ENV_TSV";  printf '\n'
+printf 'PROJECTS\n';  print_table "$PROJ_TSV"; printf '\n'
+printf 'MANIFESTS\n'; print_table "$MAN_TSV";  printf '\n'
