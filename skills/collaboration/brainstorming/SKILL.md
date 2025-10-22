@@ -20,7 +20,7 @@ Transform rough ideas into fully-formed designs through structured questioning a
 ### Phase 1: Understanding
 - Check current project state in working directory
 - Ask ONE question at a time to refine the idea
-- Prefer multiple choice when possible
+- Prefer multiple choices when possible
 - Gather: Purpose, constraints, success criteria
 
 ### Phase 2: Exploration
